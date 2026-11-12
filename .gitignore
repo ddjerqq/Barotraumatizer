@@ -1,0 +1,13 @@
+.idea
+
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+
+.env
+data
+
+# is this right? we need tests during CI/CD though.
+test/UnitTests/SampleWikiPages
