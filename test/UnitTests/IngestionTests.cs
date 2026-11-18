@@ -198,7 +198,7 @@ public class IngestionTests
                 {
                     ["think"] = false,
                     ["num_predict"] = 256,
-                    ["temperature"] = 0.0
+                    ["temperature"] = 0.0,
                 }
             });
         var evaluationJson = ExtractEvaluationJson(response.Text);

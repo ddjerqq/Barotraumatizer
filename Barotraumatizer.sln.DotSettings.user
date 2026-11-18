@@ -1,9 +1,12 @@
 ﻿<wpf:ResourceDictionary xml:space="preserve" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:s="clr-namespace:System;assembly=mscorlib" xmlns:ss="urn:shemas-jetbrains-com:settings-storage-xaml" xmlns:wpf="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
-	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=58c56b00_002Df81e_002D48fd_002Da74f_002Dc8e84271fcf4/@EntryIndexedValue">&lt;SessionState ContinuousTestingIsOn="True" ContinuousTestingMode="3" Name="Continuous Testing" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;
+	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=58c56b00_002Df81e_002D48fd_002Da74f_002Dc8e84271fcf4/@EntryIndexedValue">&lt;SessionState ContinuousTestingIsOn="True" ContinuousTestingMode="3" IsActive="True" Name="Continuous Testing" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;
   &lt;Solution /&gt;&#xD;
 &lt;/SessionState&gt;</s:String>
-	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=7ace3ecb_002D9a66_002D43b0_002D98b2_002D2c999b2d4d34/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" IsActive="True" Name="Test_MediaWikiParser" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;
+	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=7ace3ecb_002D9a66_002D43b0_002D98b2_002D2c999b2d4d34/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" Name="Test_MediaWikiParser" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;
   &lt;TestAncestor&gt;&#xD;
     &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net10.0::UnitTests.IngestionTests&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net10.0::UnitTests.OllamaEmbedderTest.Embedder_Distance_Is_Close_For_Similar_Topics&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net10.0::UnitTests.OllamaEmbedderTest.Embedder_Distance_Is_Far_For_Dissimilar_Topics&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net10.0::UnitTests.ChunkerTests.OverlappingTextSplitter_SplitsCorrectly&lt;/TestId&gt;&#xD;
   &lt;/TestAncestor&gt;&#xD;
 &lt;/SessionState&gt;</s:String></wpf:ResourceDictionary>

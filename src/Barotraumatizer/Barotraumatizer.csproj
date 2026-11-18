@@ -2,16 +2,15 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
+        <LangVersion>preview</LangVersion>
+        <Features>runtime-async=on</Features>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
-      <Folder Include="Embed\" />
       <Folder Include="Generate\" />
-      <Folder Include="Retrieve\" />
-      <Folder Include="Store\" />
     </ItemGroup>
 
     <ItemGroup>
@@ -19,6 +18,7 @@
       <PackageReference Include="Microsoft.Extensions.AI.Evaluation" Version="11.0.0" />
       <PackageReference Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="11.0.0" />
       <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.0" />
+      <PackageReference Include="OllamaSharp" Version="5.5.2" />
     </ItemGroup>
 
 </Project>

@@ -4,9 +4,9 @@ namespace Barotraumatizer.Chunk;
 
 public sealed partial class SentenceTextSplitter : ITextSplitter
 {
-    public IEnumerable<string> SplitTextAsync(string text)
+    public Task<IEnumerable<string>> SplitTextAsync(string text, CancellationToken ct = default)
     {
-        return SentenceRegex().Split(text);
+        return Task.FromResult(SentenceRegex().Split(text).AsEnumerable());
     }
 
     [GeneratedRegex(@"(?<=[.!?])\s+")]

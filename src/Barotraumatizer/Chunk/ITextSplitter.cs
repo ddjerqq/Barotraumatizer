@@ -2,5 +2,5 @@
 
 public interface ITextSplitter
 {
-    public IEnumerable<string> SplitTextAsync(string text);
+    Task<IEnumerable<string>> SplitTextAsync(string text, CancellationToken ct = default);
 }
