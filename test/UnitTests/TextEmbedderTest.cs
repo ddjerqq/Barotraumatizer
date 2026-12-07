@@ -1,23 +1,25 @@
 ﻿using System.Numerics.Tensors;
 using Barotraumatizer.Embed;
+using Microsoft.Extensions.Logging.Abstractions;
+using NUnit.Framework.Internal;
 using OllamaSharp;
 
 namespace UnitTests;
 
 [TestFixture]
-public class OllamaEmbedderTest
+public class TextEmbedderTest
 {
-    private OllamaEmbedder _embedder;
+    private TextEmbedder _embedder;
 
     [SetUp]
     public void SetUp()
     {
         var ollamaApiClient = new OllamaApiClient(new Uri("http://localhost:11434"), "bge-m3");
-        _embedder = new OllamaEmbedder(ollamaApiClient);
+        _embedder = new TextEmbedder(ollamaApiClient, new NullLogger<TextEmbedder>());
     }
 
     [Test]
-    [Explicit("Requires Ollama API running locally")]
+    [Explicit("requires ollama")]
     [TestCase("The quick brown fox jumps over the lazy dog.", "A fast dark-colored fox leaps over a sleepy canine.")]
     [TestCase("Artificial intelligence is transforming the world.", "AI is changing the way we live and work.")]
     [TestCase("Climate change is a pressing global issue.", "Global warming is an urgent environmental concern.")]
@@ -30,7 +32,7 @@ public class OllamaEmbedderTest
     }
     
     [Test]
-    [Explicit("Requires Ollama API running locally")]
+    [Explicit("requires ollama")]
     [TestCase("The quick brown fox jumps over the lazy dog.", "The sun is shining brightly in the sky.")]
     [TestCase("Artificial intelligence is transforming the world.", "The stock market is experiencing a downturn.")]
     [TestCase("Climate change is a pressing global issue.", "The car is red.")]

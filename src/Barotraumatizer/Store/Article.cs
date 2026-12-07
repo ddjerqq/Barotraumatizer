@@ -4,46 +4,53 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Barotraumatizer.Store;
 
-public sealed record WikiEntry
+public sealed record Article
 {
-    public int Id { get; set; }
-    public required string Stub { get; set; }
+    public required string Slug { get; set; }
     public required string Version { get; set; }
     public required string Url { get; set; }
-    public string? Content { get; set; }
+    public string? RawContent { get; set; }
+    public string? CleanContent { get; set; }
+    public string[] Categories { get; set; } = [];
     public Dictionary<string, string> Metadata { get; set; } = [];
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public List<ArticleChunk> Chunks { get; set; } = [];
 }
 
-internal sealed class WikiEntryConfiguration : IEntityTypeConfiguration<WikiEntry>
+internal sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
 {
-    public void Configure(EntityTypeBuilder<WikiEntry> builder)
+    public void Configure(EntityTypeBuilder<Article> builder)
     {
-        builder.ToTable("wiki");
+        builder.ToTable("articles");
 
-        builder.Property(x => x.Id)
-            .HasColumnName("id")
-            .ValueGeneratedOnAdd()
-            .IsRequired();
-
-        builder.Property(x => x.Stub)
-            .HasColumnName("stub")
+        builder.HasKey(x => x.Slug);
+        builder.Property(x => x.Slug)
+            .HasColumnName("slug")
             .IsRequired();
 
         builder.Property(x => x.Version)
             .HasColumnName("version")
-            .HasConversion<int[]>(
-                versionString => versionString.Split('.').Select(int.Parse).ToArray(),
+            .HasConversion<short[]>(
+                versionString => versionString.Split('.').Select(short.Parse).ToArray(),
                 versionArray => string.Join('.', versionArray))
             .IsRequired();
-        
+
         builder.Property(x => x.Url)
             .HasColumnName("url")
             .IsRequired();
 
-        builder.Property(x => x.Content)
-            .HasColumnName("content");
-        
+        builder.Property(x => x.RawContent)
+            .HasColumnName("raw_content");
+
+        builder.Property(x => x.CleanContent)
+            .HasColumnName("clean_content");
+
+        builder.Property(x => x.Categories)
+            .HasColumnName("categories")
+            .HasColumnType("text[]")
+            .IsRequired();
+
         builder.Property(x => x.Metadata)
             .HasColumnName("metadata")
             .HasColumnType("jsonb")
@@ -54,10 +61,9 @@ internal sealed class WikiEntryConfiguration : IEntityTypeConfiguration<WikiEntr
                 c => new Dictionary<string, string>(c)));
 
         builder.Property(x => x.UpdatedAt)
-            .HasColumnName("updated_at")
-            .HasConversion(
-                dt => dt.ToUniversalTime(),
-                dt => DateTime.SpecifyKind(dt, DateTimeKind.Utc))
+            .HasColumnName("updated")
+            .HasColumnType("timestamp with time zone")
+            .HasDefaultValueSql("now()")
             .IsRequired();
     }
 }

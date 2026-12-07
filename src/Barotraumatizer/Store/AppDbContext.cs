@@ -4,11 +4,15 @@ namespace Barotraumatizer.Store;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<WikiEntry> WikiEntries => Set<WikiEntry>();
+    public DbSet<Article> Articles => Set<Article>();
+    public DbSet<ArticleChunk> ArticleChunks => Set<ArticleChunk>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfiguration(new WikiEntryConfiguration());
+        
+        modelBuilder.HasPostgresExtension("vector");
+        modelBuilder.ApplyConfiguration(new ArticleConfiguration());
+        modelBuilder.ApplyConfiguration(new ArticleChunkConfiguration());
     }
 }
