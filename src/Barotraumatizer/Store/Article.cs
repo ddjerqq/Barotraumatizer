@@ -32,7 +32,7 @@ internal sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
         builder.Property(x => x.Version)
             .HasColumnName("version")
             .HasConversion<short[]>(
-                versionString => versionString.Split('.').Select(short.Parse).ToArray(),
+                versionString => versionString.Split('.').Where(s => s.All(char.IsDigit)).Select(short.Parse).ToArray(),
                 versionArray => string.Join('.', versionArray))
             .IsRequired();
 

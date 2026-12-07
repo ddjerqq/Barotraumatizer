@@ -37,6 +37,12 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
 
                 foreach (var rawArticle in newArticles)
                 {
+                    if (rawArticle.Version == null)
+                    {
+                        logger.LogWarning("Skipping {Slug} because it has no version", rawArticle.Slug);
+                        continue;
+                    }
+                    
                     var sw = Stopwatch.StartNew();
 
                     var cleanContent = await parser.ParseAsync(rawArticle.Slug, rawArticle.Content, ct);
