@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Barotraumatizer.Retrieve;
 
-public sealed class MediaWikiRetrieverBackgroundService(IServiceScopeFactory ispFactory, ILogger<MediaWikiRetrieverBackgroundService> logger) : BackgroundService
+public sealed class MediaWikiScraperBackgroundService(IServiceScopeFactory ispFactory, ILogger<MediaWikiScraperBackgroundService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {

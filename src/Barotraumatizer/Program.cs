@@ -13,7 +13,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options
 
 builder.Services.AddScoped<WikiScraper>();
 builder.Services.AddScoped<MediaWikiParser>();
-builder.Services.AddHostedService<MediaWikiRetrieverBackgroundService>();
+builder.Services.AddHostedService<MediaWikiScraperBackgroundService>();
 builder.Services.AddHttpClient();
 
 var host = builder.Build();

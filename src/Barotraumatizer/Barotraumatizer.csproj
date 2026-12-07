@@ -24,4 +24,8 @@
         <PackageReference Include="OllamaSharp" Version="5.5.2"/>
     </ItemGroup>
 
+    <ItemGroup>
+      <None Remove="README.md" />
+    </ItemGroup>
+
 </Project>
