@@ -20,7 +20,7 @@ var postgresDataSource = postgresDataSourceBuilder.Build();
 builder.Services.AddDbContext<AppDbContext>(options => options
     .UseNpgsql(postgresDataSource, npgsqlOptions => npgsqlOptions.UseVector()));
 
-builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("default", opt => opt.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddScoped<WikiScraper>();
 builder.Services.AddScoped<SemanticMediaWikiParser>();
 
