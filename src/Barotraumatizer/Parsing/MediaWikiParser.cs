@@ -2,34 +2,11 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 
-namespace Barotraumatizer.Ingest;
+namespace Barotraumatizer.Parsing;
 
-public sealed class MediaWikiParseContext(WikiDocument document)
+public sealed class MediaWikiParser
 {
-    public WikiDocument Document { get; } = document;
-    public List<string> Lines { get; } = [];
-    public List<string> InfoboxLines { get; } = [];
-    public List<string> Versions { get; } = [];
-    public List<string> Categories { get; } = [];
-    public bool InsideGallery { get; set; }
-    public bool InsideTable { get; set; }
-    public bool InsideInfobox { get; set; }
-    public int InfoboxDepth { get; set; }
-    public bool InsideConnectionPanel { get; set; }
-    public Dictionary<string, string> ConnectionPanelFields { get; } =
-        new(StringComparer.OrdinalIgnoreCase);
-    public string? CurrentInfoboxKey { get; set; }
-    public string? CurrentInfoboxPrefix { get; set; }
-    public int InfoboxInstanceCount { get; set; }
-    public List<string> TableHeaders { get; } = [];
-    public List<List<string>> TableRows { get; } = [];
-    public List<string> CurrentTableRow { get; } = [];
-    public string? TableCaption { get; set; }
-}
-
-public sealed class MediaWikiParser : IDocumentParser
-{
-    public async Task<string> ParseAsync(string fileName, string rawContent, CancellationToken ct = default)
+    public async Task<MediaWikiParseContext> ParseAsync(string fileName, string rawContent, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -42,7 +19,13 @@ public sealed class MediaWikiParser : IDocumentParser
             ProcessSourceLine(sourceLine, context);
         }
 
-        return BuildDocument(context);
+        return context;
+    }
+
+    public static string BuildDocument(MediaWikiParseContext context)
+    {
+        context.Document.CleanedContent = string.Join("\n", context.Lines);
+        return context.Document.ToString();
     }
 
     private static WikiDocument CreateDocument(string fileName) =>
@@ -60,12 +43,15 @@ public sealed class MediaWikiParser : IDocumentParser
             Title = Path.GetFileNameWithoutExtension(documentFileName)
                 .Replace("__", " > ")
                 .Replace("_", " "),
+            Metadata =
+            {
+                ["FileName"] = documentFileName,
+                ["GameVersion"] = string.Empty,
+                ["LastUpdatedUtc"] = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+                ["Permalink"] = $"https://barotraumagame.com/wiki/{pageName}",
+            },
         };
 
-        document.Metadata["FileName"] = documentFileName;
-        document.Metadata["GameVersion"] = string.Empty;
-        document.Metadata["LastUpdatedUtc"] = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
-        document.Metadata["Permalink"] = $"https://barotraumagame.com/wiki/{pageName}";
         return document;
     }
 
@@ -104,31 +90,16 @@ public sealed class MediaWikiParser : IDocumentParser
 
     private bool TryProcessVersion(string line, MediaWikiParseContext context)
     {
-        if (!line.StartsWith("{{Version|", StringComparison.OrdinalIgnoreCase))
+        var match = Regex.Match(line, @"\{\{Version\|(\d+)\.(\d+)\.(\d+)\.(\d+)\|*", RegexOptions.IgnoreCase);
+        if (!match.Success)
         {
             return false;
         }
 
-        var match = Regex.Match(line, @"\{\{Version\|([^}]*)\}\}", RegexOptions.IgnoreCase);
-        var content = match.Success ? match.Groups[1].Value : line;
-        var parts = content.Split('|', StringSplitOptions.RemoveEmptyEntries);
-        var version = parts.FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(version)) context.Document.GameVersion = version.Trim();
-        if (!string.IsNullOrWhiteSpace(version))
-        {
-            context.Document.Metadata["GameVersion"] = version.Trim();
-        }
+        var version = (short.Parse(match.Groups[1].Value), short.Parse(match.Groups[2].Value), short.Parse(match.Groups[3].Value), short.Parse(match.Groups[4].Value));
+        context.Document.GameVersion = version;
+        context.Document.Metadata["GameVersion"] = string.Join(".", version);
 
-        foreach (var parameter in parts.Skip(1))
-        {
-            var keyValue = parameter.Split(new[] { '=' }, 2);
-            if (keyValue.Length == 2)
-            {
-                context.Document.Metadata[$"Version.{keyValue[0].Trim()}"] = keyValue[1].Trim();
-            }
-        }
-
-        context.Versions.Add(string.Join("; ", parts.Select(part => part.Trim())));
         return true;
     }
 
@@ -389,6 +360,7 @@ public sealed class MediaWikiParser : IDocumentParser
                 .Count(key => key.StartsWith("Gallery.", StringComparison.OrdinalIgnoreCase)) + 1;
             context.Document.Metadata[$"Gallery.{galleryIndex}"] = BuildMediaUrl(mediaName);
         }
+
         return true;
     }
 
@@ -440,7 +412,12 @@ public sealed class MediaWikiParser : IDocumentParser
 
         var header = line.StartsWith("!", StringComparison.Ordinal);
         var separator = header ? "!!" : "||";
-        var cellText = line[1..].Trim();
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            return false;
+        }
+
+        var cellText = line.Substring(1, line.Length - 1).Trim();
         foreach (var rawCell in cellText.Split(separator))
         {
             var cell = CleanInlineMarkup(rawCell.Trim());
@@ -511,12 +488,6 @@ public sealed class MediaWikiParser : IDocumentParser
     {
         var processedLine = ProcessLine(line);
         if (!string.IsNullOrWhiteSpace(processedLine)) context.Lines.Add(processedLine);
-    }
-
-    private static string BuildDocument(MediaWikiParseContext context)
-    {
-        context.Document.CleanedContent = string.Join("\n", context.Lines);
-        return context.Document.ToString();
     }
 
     private static bool IsInfoboxStart(string line) =>

@@ -1,8 +1,8 @@
-using Barotraumatizer.Ingest;
 using Microsoft.Extensions.AI;
 using OllamaSharp;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Barotraumatizer.Parsing;
 
 namespace UnitTests;
 
@@ -10,7 +10,7 @@ public class IngestionTests
 {
     private const string OllamaModel = "qwen3:14b";
 
-    private readonly IDocumentParser _mediaWikiParser = new MediaWikiParser();
+    private readonly MediaWikiParser _mediaWikiParser = new();
 
     private static IEnumerable<string> MediaWikiPageSource()
     {
@@ -22,7 +22,8 @@ public class IngestionTests
     public async Task Test_MediaWikiParser(string fileName)
     {
         var content = await File.ReadAllTextAsync(fileName);
-        var result = await _mediaWikiParser.ParseAsync(fileName, content);
+        var ctx = await _mediaWikiParser.ParseAsync(fileName, content);
+        var result = MediaWikiParser.BuildDocument(ctx);
 
         var estimatedTokens = result.Length / 4;
 
@@ -116,7 +117,8 @@ public class IngestionTests
     {
         var fileName = Path.Combine("SampleWikiPages", "Installations__Vent.md");
         var rawContent = await File.ReadAllTextAsync(fileName);
-        var parsedContent = await _mediaWikiParser.ParseAsync(fileName, rawContent);
+        var ctx = await _mediaWikiParser.ParseAsync(fileName, rawContent);
+        var parsedContent = MediaWikiParser.BuildDocument(ctx);
 
         var match = System.Text.RegularExpressions.Regex.Match(
             parsedContent,
