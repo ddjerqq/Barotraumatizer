@@ -25,8 +25,10 @@ public class TextEmbedderTest
     [TestCase("Climate change is a pressing global issue.", "Global warming is an urgent environmental concern.")]
     public async Task Embedder_Distance_Is_Close_For_Similar_Topics(string a, string b)
     {
-        var aEmbedding = (await _embedder.EmbedTextAsync([a])).First();
-        var bEmbedding = (await _embedder.EmbedTextAsync([b])).First();
+        var ct = TestContext.CurrentContext.CancellationToken;
+        
+        var aEmbedding = (await _embedder.EmbedTextAsync([a], ct)).First();
+        var bEmbedding = (await _embedder.EmbedTextAsync([b], ct)).First();
         
         Assert.That(TensorPrimitives.CosineSimilarity(aEmbedding, bEmbedding), Is.GreaterThan(0.75f));
     }
@@ -38,8 +40,10 @@ public class TextEmbedderTest
     [TestCase("Climate change is a pressing global issue.", "The car is red.")]
     public async Task Embedder_Distance_Is_Far_For_Dissimilar_Topics(string a, string b)
     {
-        var aEmbedding = (await _embedder.EmbedTextAsync([a])).First();
-        var bEmbedding = (await _embedder.EmbedTextAsync([b])).First();
+        var ct = TestContext.CurrentContext.CancellationToken;
+        
+        var aEmbedding = (await _embedder.EmbedTextAsync([a], ct)).First();
+        var bEmbedding = (await _embedder.EmbedTextAsync([b], ct)).First();
         
         Assert.That(TensorPrimitives.CosineSimilarity(aEmbedding, bEmbedding), Is.LessThan(0.6f));
     }

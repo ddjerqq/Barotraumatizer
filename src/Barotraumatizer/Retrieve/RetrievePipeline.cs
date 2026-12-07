@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Barotraumatizer.Chunk;
 using Barotraumatizer.Embed;
 using Barotraumatizer.Parsing;
@@ -14,42 +13,12 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
 {
     private const string SourcePath = "C:/Users/user/RiderProjects/Barotraumatizer/data/parsed";
 
-    private readonly SemaphoreSlim _pauseGate = new(1, 1);
-    private volatile bool _isPaused;
-
-    public bool IsPaused => _isPaused;
-
-    public void Pause()
-    {
-        if (_isPaused) return;
-        _isPaused = true;
-        _pauseGate.Wait(); // blocks WaitIfPausedAsync until Resume()
-        logger.LogInformation("Pipeline paused.");
-    }
-
-    public void Resume()
-    {
-        if (!_isPaused) return;
-        _isPaused = false;
-        _pauseGate.Release();
-        logger.LogInformation("Pipeline resumed.");
-    }
-
-    private async Task WaitIfPausedAsync(CancellationToken ct)
-    {
-        if (!_isPaused) return;
-        await _pauseGate.WaitAsync(ct);
-        _pauseGate.Release();
-    }
-
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                await WaitIfPausedAsync(ct);
-
                 await using var scope = ispFactory.CreateAsyncScope();
                 await using var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var parser = scope.ServiceProvider.GetRequiredService<SemanticMediaWikiParser>();
@@ -68,8 +37,6 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
 
                 foreach (var rawArticle in newArticles)
                 {
-                    await WaitIfPausedAsync(ct);
-
                     var sw = Stopwatch.StartNew();
 
                     var cleanContent = await parser.ParseAsync(rawArticle.Slug, rawArticle.Content, ct);
@@ -132,8 +99,7 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
         }
     }
 
-    private static async Task<(int TotalCount, List<RetrievedWikiArticle> NewArticles)> GetNewArticlesAsync(
-        AppDbContext db, CancellationToken ct)
+    private static async Task<(int TotalCount, List<RetrievedWikiArticle> NewArticles)> GetNewArticlesAsync(AppDbContext db, CancellationToken ct)
     {
         var allSlugs = await db.Articles.Select(x => x.Slug).ToHashSetAsync(ct);
         List<RetrievedWikiArticle> newArticles = [];
@@ -153,15 +119,3 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
         return (totalCount, newArticles);
     }
 }
-
-internal sealed record RetrievedWikiArticle(
-    [property: JsonPropertyName("slug")] string Slug,
-    [property: JsonPropertyName("version")]
-    string Version,
-    [property: JsonPropertyName("url")] string Url,
-    [property: JsonPropertyName("categories")]
-    string[] Categories,
-    [property: JsonPropertyName("content")]
-    string Content,
-    [property: JsonPropertyName("metadata")]
-    Dictionary<string, string> Metadata);

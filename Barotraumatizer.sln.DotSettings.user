@@ -9,6 +9,8 @@
 	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=5cadb3b0_002D325a_002D485d_002D8927_002Df517539e24c1/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" IsActive="True" Name="SemanticTextSplitter_SplitsCorrectly" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;
   &lt;TestAncestor&gt;&#xD;
     &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net11.0::UnitTests.MarkdownSemanticChunkerTest.Chunk_ShouldSplitMarkdownIntoChunks&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net11.0::UnitTests.SemanticMediaWikiParserTest.TestArticleParsingHasAHighScore&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net11.0::UnitTests.SemanticMediaWikiParserTest.ParseAndScore_AchievesAtLeast8&lt;/TestId&gt;&#xD;
   &lt;/TestAncestor&gt;&#xD;
 &lt;/SessionState&gt;</s:String>
 	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=7ace3ecb_002D9a66_002D43b0_002D98b2_002D2c999b2d4d34/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" Name="Test_MediaWikiParser" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;
