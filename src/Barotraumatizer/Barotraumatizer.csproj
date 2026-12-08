@@ -18,11 +18,11 @@
         <PackageReference Include="Npgsql" Version="11.0.0"/>
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0"/>
         <PackageReference Include="OllamaSharp" Version="5.5.2"/>
-        <PackageReference Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
+        <PackageReference Include="Pgvector.EntityFrameworkCore" Version="0.3.0"/>
     </ItemGroup>
 
     <ItemGroup>
-      <None Remove="README.md" />
+        <InternalsVisibleTo Include="UnitTests"/>
     </ItemGroup>
 
 </Project>

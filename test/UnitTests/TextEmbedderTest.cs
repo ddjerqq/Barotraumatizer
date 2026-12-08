@@ -27,8 +27,8 @@ public class TextEmbedderTest
     {
         var ct = TestContext.CurrentContext.CancellationToken;
         
-        var aEmbedding = (await _embedder.EmbedTextAsync([a], ct)).First();
-        var bEmbedding = (await _embedder.EmbedTextAsync([b], ct)).First();
+        var aEmbedding = await _embedder.EmbedTextAsync(a, ct);
+        var bEmbedding = await _embedder.EmbedTextAsync(b, ct);
         
         Assert.That(TensorPrimitives.CosineSimilarity(aEmbedding, bEmbedding), Is.GreaterThan(0.75f));
     }
@@ -42,8 +42,8 @@ public class TextEmbedderTest
     {
         var ct = TestContext.CurrentContext.CancellationToken;
         
-        var aEmbedding = (await _embedder.EmbedTextAsync([a], ct)).First();
-        var bEmbedding = (await _embedder.EmbedTextAsync([b], ct)).First();
+        var aEmbedding = await _embedder.EmbedTextAsync(a, ct);
+        var bEmbedding = await _embedder.EmbedTextAsync(b, ct);
         
         Assert.That(TensorPrimitives.CosineSimilarity(aEmbedding, bEmbedding), Is.LessThan(0.6f));
     }

@@ -64,7 +64,7 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
                     var chunks = MarkdownSemanticChunker.Chunk(article.CleanContent);
                     if (chunks.Count > 0)
                     {
-                        var embeddings = await embedder.EmbedTextAsync(chunks, ct);
+                        var embeddings = await Task.WhenAll(chunks.Select(c => embedder.EmbedTextAsync(c, ct)));
                         article.Chunks = chunks.Zip(embeddings).Select(pair => new ArticleChunk
                         {
                             Chunk = pair.First,

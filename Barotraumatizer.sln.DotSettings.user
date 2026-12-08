@@ -6,6 +6,7 @@
 	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=5686a2e0_002D4b5a_002D4a64_002Da638_002D6af14c6263db/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" IsActive="True" Name="Test_ClassificationAndStrategy_AreCorrect" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;
   &lt;TestAncestor&gt;&#xD;
     &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net11.0::UnitTests.BarotraumaRagAgentTest.Test_ClassificationAndStrategy_AreCorrect&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;NUnit3x::4036B763-2DAB-8705-C17A-F8CA5FC19E38::net11.0::UnitTests.BarotraumaRagAgentTest.Test_EnhanceQuery_ReturnsValidQueries&lt;/TestId&gt;&#xD;
   &lt;/TestAncestor&gt;&#xD;
 &lt;/SessionState&gt;</s:String>
 	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=58c56b00_002Df81e_002D48fd_002Da74f_002Dc8e84271fcf4/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" Name="Continuous Testing" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;

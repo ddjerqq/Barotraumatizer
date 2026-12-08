@@ -5,7 +5,7 @@ namespace Barotraumatizer.Embed;
 
 public sealed class TextEmbedder(IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator, ILogger<TextEmbedder> logger)
 {
-    public async Task<List<float[]>> EmbedTextAsync(IEnumerable<string> chunks, CancellationToken ct = default)
+    public async Task<float[]> EmbedTextAsync(string text, CancellationToken ct = default)
     {
         var options = new EmbeddingGenerationOptions
         {
@@ -19,9 +19,9 @@ public sealed class TextEmbedder(IEmbeddingGenerator<string, Embedding<float>> e
         };
 
         var sw = Stopwatch.StartNew();
-        var response = await embeddingGenerator.GenerateAsync(chunks, options, ct);
-        logger.LogInformation("Embedded {count} chunks in {elapsed}ms", response.Count, sw.ElapsedMilliseconds);
-        
-        return response.Select(e => e.Vector.ToArray()).ToList();
+        var response = await embeddingGenerator.GenerateAsync(text, options, ct);
+        var vector = response.Vector.ToArray();
+        logger.LogInformation("Embedded text with size {Size} in {elapsed}ms", text.Length, sw.ElapsedMilliseconds);
+        return vector;
     }
 }
