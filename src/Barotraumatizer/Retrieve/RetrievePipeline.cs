@@ -15,7 +15,7 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        while (!ct.IsCancellationRequested)
+        outer: while (!ct.IsCancellationRequested)
         {
             try
             {
@@ -27,8 +27,8 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
                 var (totalCount, newArticles) = await GetNewArticlesAsync(db, ct);
                 if (newArticles.Count == 0)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(30), ct);
-                    continue;
+                    logger.LogWarning("No new articles to process");
+                    break outer;
                 }
 
                 var processedTotal = totalCount - newArticles.Count;
@@ -43,7 +43,14 @@ public sealed class RetrievePipeline(IServiceScopeFactory ispFactory, ILogger<Re
                         continue;
                     }
                     
+                    if (rawArticle.Content.Length > 8_000)
+                    {
+                        logger.LogWarning("Skipping {Slug} because it has content length of {rawContentLength} (larger than configured limit 8,000)", rawArticle.Slug, rawArticle.Content.Length);
+                        continue;
+                    }
+                    
                     var sw = Stopwatch.StartNew();
+                    logger.LogInformation("Start processing {Slug} with content length of {rawContentLength}", rawArticle.Slug, rawArticle.Content.Length);
 
                     var cleanContent = await parser.ParseAsync(rawArticle.Slug, rawArticle.Content, ct);
                     var article = new Article

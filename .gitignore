@@ -8,6 +8,7 @@ riderModule.iml
 
 .env
 data
+Barotraumatizer.sln.DotSettings.user
 
 # is this right? we need tests during CI/CD though.
 test/UnitTests/SampleWikiPages

@@ -1,4 +1,5 @@
 ﻿using Barotraumatizer;
+using Barotraumatizer.Chunk;
 using Barotraumatizer.Embed;
 using Barotraumatizer.Parsing;
 using Barotraumatizer.Retrieve;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Npgsql;
 using OllamaSharp;
+using Pgvector;
 
 var builder = Host.CreateApplicationBuilder();
 builder.Services.AddLogging();
@@ -24,7 +26,11 @@ builder.Services.AddHttpClient("default", opt => opt.Timeout = TimeSpan.FromMinu
 builder.Services.AddScoped<WikiScraper>();
 builder.Services.AddScoped<SemanticMediaWikiParser>();
 
-builder.Services.AddScoped<OllamaApiClient>(_ => new OllamaApiClient(new Uri("OLLAMA__URL".FromEnvRequired())));
+builder.Services.AddScoped<OllamaApiClient>(_ => new OllamaApiClient(new HttpClient
+{
+    BaseAddress = new Uri("OLLAMA__URL".FromEnvRequired()),
+    Timeout = TimeSpan.FromMinutes(10),
+}, "qwen3:14b"));
 builder.Services.AddScoped<IChatClient>(isp => isp.GetRequiredService<OllamaApiClient>());
 builder.Services.AddScoped<IEmbeddingGenerator<string, Embedding<float>>>(isp => isp.GetRequiredService<OllamaApiClient>());
 builder.Services.AddScoped<TextEmbedder>();
