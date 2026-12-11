@@ -23,7 +23,7 @@ public sealed partial class BarotraumaRagAgent(
     {
         var sw = Stopwatch.StartNew();
 
-        yield return new GenerationStep("Started query processing...", sw.Elapsed, false);
+        yield return new GenerationStep($"Start processing query: '{query}'", sw.Elapsed, false);
         
         // 1. Analyze & Route
         var strategy = await AnalyzeStrategy(query, ct);
@@ -35,11 +35,11 @@ public sealed partial class BarotraumaRagAgent(
 
         // 3. Retrieve chunks (embed each item in searchInputs, vector search, RRF/dedupe)
         var chunks = await RetrieveChunks(searchInputs, ct);
-        yield return new GenerationStep($"Retrieved {chunks.Count} relevant chunks.", sw.Elapsed, false);
+        yield return new GenerationStep($"Retrieved {chunks.Count} chunks.", sw.Elapsed, false);
 
         // 4. Rerank & Relevance gate
         var scoredChunks = await RerankChunks(query, chunks, ct);
-        yield return new GenerationStep($"Reranked chunks. {scoredChunks.Count} passed relevance gate.", sw.Elapsed, false);
+        yield return new GenerationStep($"Reranked chunks. Selected {scoredChunks.Count} most relevant chunks.", sw.Elapsed, false);
 
         if (chunks.Count == 0)
         {
