@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Barotraumatizer.Embed;
@@ -11,7 +12,7 @@ using Pgvector.EntityFrameworkCore;
 
 namespace Barotraumatizer.Generate;
 
-public record struct GenerationStep(string Text, TimeSpan StepTime, bool IsFinal);
+public record struct GenerationStep(string Text, TimeSpan StepTime, bool IsFinal, bool IsImage = false);
 
 public sealed partial class BarotraumaRagAgent(
     IChatClient chatClient,
@@ -40,6 +41,13 @@ public sealed partial class BarotraumaRagAgent(
         // 4. Rerank & Relevance gate
         var scoredChunks = await RerankChunks(query, chunks, ct);
         yield return new GenerationStep($"Reranked chunks. Selected {scoredChunks.Count} most relevant chunks.", sw.Elapsed, false);
+
+        // 4.1 Extract image from the chunks, if it exists
+        var wikiImage = ExtractFirstWikiImageUrl(scoredChunks);
+        if (wikiImage is not null)
+        {
+            yield return new GenerationStep(wikiImage, sw.Elapsed, false, true);
+        }
 
         if (chunks.Count == 0)
         {
@@ -366,7 +374,32 @@ public sealed partial class BarotraumaRagAgent(
         return scores;
     }
 
-    internal static string AugmentChunksIntoQuery(string query, List<AgentRetrievedChunkRerankedScore> scoredChunks)
+    internal string? ExtractFirstWikiImageUrl(IEnumerable<AgentRetrievedChunkRerankedScore> scoredChunks)
+    {
+        foreach (var item in scoredChunks)
+        {
+            var match = Regex.Match(
+                item.Chunk.Chunk,
+                @"File:([^\s\)\]]+\.(?:png|jpe?g|webp|gif))",
+                RegexOptions.IgnoreCase);
+
+            if (!match.Success)
+                continue;
+
+            var fileName = match.Groups[1].Value.Replace(' ', '_');
+            var hash = Convert.ToHexStringLower(MD5.HashData(System.Text.Encoding.UTF8.GetBytes(fileName)));
+
+            var imageUrl = $"https://barotraumagame.com/baro-wiki/images/{hash[0]}/{hash[..2]}/{Uri.EscapeDataString(fileName)}";
+            
+            logger.LogInformation("Extracted wiki image URL: {ImageUrl}", imageUrl);
+
+            return imageUrl;
+        }
+
+        return null;
+    }
+    
+    private static string AugmentChunksIntoQuery(string query, List<AgentRetrievedChunkRerankedScore> scoredChunks)
     {
         var chunkContext = scoredChunks.Select((item, i) =>
             $"[Article: [{item.Chunk.ArticleSlug}]({item.Chunk.ArticleUrl}) | Relevance: {item.Score}/10]\n{item.Chunk.Chunk}");
@@ -376,7 +409,7 @@ public sealed partial class BarotraumaRagAgent(
         return $"Context:\n{context}\n\nQuestion: {query}";
     }
 
-    internal async Task<string> GenerateAnswer(string augmentedQuery, CancellationToken ct = default)
+    private async Task<string> GenerateAnswer(string augmentedQuery, CancellationToken ct = default)
     {
         List<ChatMessage> messages =
         [
