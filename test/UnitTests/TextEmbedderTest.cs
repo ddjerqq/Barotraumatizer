@@ -15,7 +15,7 @@ public class TextEmbedderTest
     public void SetUp()
     {
         var ollamaApiClient = new OllamaApiClient(new Uri("http://localhost:11434"), "bge-m3");
-        _embedder = new TextEmbedder(ollamaApiClient, new NullLogger<TextEmbedder>());
+        _embedder = new TextEmbedder(ollamaApiClient, new NUnitLogger<TextEmbedder>());
     }
 
     [Test]

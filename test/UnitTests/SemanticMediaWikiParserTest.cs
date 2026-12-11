@@ -15,7 +15,7 @@ public class SemanticMediaWikiParserTest
     public void SetUp()
     {
         var chatClient = new OllamaApiClient(new Uri("http://localhost:11434"));
-        _parser = new SemanticMediaWikiParser(chatClient, new NullLogger<SemanticMediaWikiParser>());
+        _parser = new SemanticMediaWikiParser(chatClient, new NUnitLogger<SemanticMediaWikiParser>());
     }
 
     [Test]
