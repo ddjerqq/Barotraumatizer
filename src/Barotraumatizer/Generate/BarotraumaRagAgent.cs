@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Barotraumatizer.Embed;
@@ -10,40 +11,50 @@ using Pgvector.EntityFrameworkCore;
 
 namespace Barotraumatizer.Generate;
 
+public record struct GenerationStep(string Text, TimeSpan StepTime, bool IsFinal);
+
 public sealed partial class BarotraumaRagAgent(
     IChatClient chatClient,
     TextEmbedder embedder,
     AppDbContext db,
     ILogger<BarotraumaRagAgent> logger)
 {
-    public async Task<string> QueryAsync(string query, CancellationToken ct = default)
+    public async IAsyncEnumerable<GenerationStep> QueryAsync(string query, [EnumeratorCancellation] CancellationToken ct = default)
     {
         var sw = Stopwatch.StartNew();
 
+        yield return new GenerationStep("Started query processing...", sw.Elapsed, false);
+        
         // 1. Analyze & Route
         var strategy = await AnalyzeStrategy(query, ct);
+        yield return new GenerationStep($"Analyzed strategy for query enhancement. Selected strategy: {strategy}", sw.Elapsed, false);
 
         // 2. Enhance query (always includes original query + enhanced variants/HyDE doc)
         var searchInputs = await EnhanceQuery(query, strategy, ct);
+        yield return new GenerationStep($"Enhanced query into {searchInputs.Length} search inputs.", sw.Elapsed, false);
 
         // 3. Retrieve chunks (embed each item in searchInputs, vector search, RRF/dedupe)
         var chunks = await RetrieveChunks(searchInputs, ct);
+        yield return new GenerationStep($"Retrieved {chunks.Count} relevant chunks.", sw.Elapsed, false);
 
         // 4. Rerank & Relevance gate
         var scoredChunks = await RerankChunks(query, chunks, ct);
+        yield return new GenerationStep($"Reranked chunks. {scoredChunks.Count} passed relevance gate.", sw.Elapsed, false);
 
         if (chunks.Count == 0)
-            return "Sorry, I couldn't find enough relevant information in the Barotrauma wiki to answer that.";
+        {
+            yield return new GenerationStep("No relevant chunks found for the query. Unable to generate an answer.", sw.Elapsed, true);
+            yield break;
+        }
 
         // 5. Augment
         var augmentedPrompt = AugmentChunksIntoQuery(query, scoredChunks);
+        yield return new GenerationStep("Augmented query with context from retrieved chunks.\nGenerating answer.", sw.Elapsed, false);
 
         // 6. Generate
         var answer = await GenerateAnswer(augmentedPrompt, ct);
-
         logger.LogInformation("Query '{Query}' completed in {Elapsed}ms", query, sw.ElapsedMilliseconds);
-
-        return answer;
+        yield return new GenerationStep(answer, sw.Elapsed, true);
     }
 
     internal async Task<string> AnalyzeStrategy(string query, CancellationToken ct = default)
