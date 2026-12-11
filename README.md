@@ -1,75 +1,153 @@
 ﻿# Barotraumatizer
 
-AI & RAG bot for easy Barotrauma wiki access
+An AI & RAG Discord bot for fast, accurate **Barotrauma** wiki access—built with **.NET 11 (C#)**, **PostgreSQL (`pgvector`)**, **Ollama** (`qwen3:14b` + `bge-m3`), and **`Discord.Net`**.
 
+Barotraumatizer's architecture and retrieval techniques are modeled directly on the curriculum from **[theragbook.com](https://theragbook.com)**, adapting each module specifically for structured game-wiki data.
 
-## 1. Retrieve (Module 01)
+---
 
-the retriever will need to take articles, and embed them, the articles which have old or outdated embeddings.
-constantly keep looking, for articles which have outdated embeddings, and need re-embedding.
+## Architecture & `theragbook.com` Theory
 
-## 2. Chunk (Module 02)
+### 1. Retrieve & Parse (Module 01)
 
-Best strategy for a Wiki: Use Structure-Aware (Markdown Header) Chunking combined with Context Prepending.
-Split on ## and ### headings instead of arbitrary character counts, keep tables/infoboxes whole inside a single chunk,
-and prepend the hierarchy to every chunk before embedding (e.g., Page: Husk Infection | Section: Treatment\n...).
-If a section is huge, split it with a ~10–15% overlap, or use Parent-Child chunking
-(embed small 200-token child chunks for search accuracy, then pass the full parent section to the LLM).
+- **Continuous Sync:** `RetrievePipeline` (`Barotraumatizer.Retrieve`) tracks article versions and `UpdatedAt` timestamps in PostgreSQL, detecting new or outdated wiki entries that need re-parsing and
+  re-embedding.
+- **LLM-Assisted Normalization:** `SemanticMediaWikiParser` (`Barotraumatizer.Parsing`) uses `qwen3:14b` (`think: false`, `Temperature: 0.0`) to convert raw MediaWiki markup, infoboxes, and connection panels
+  into clean, self-contained GitHub-Flavored Markdown—stripping navigation templates and HTML comments while preserving every stat, pin, and prose section verbatim.
+- **Preservation Scoring:** Includes `ScoreAsync` (0–10) to validate that cleaned Markdown preserves all facts from the raw wikitext.
 
-## 3. Embeddings & Storage (Modules 03 & 05)
+### 2. Structure-Aware Chunking (Module 02)
 
-Once chunked, pass each chunk's text (with its prepended page/section title) through an embedding model `bge-m3`.
-Store the `metadata` in indexed columns or `JSONB` so you can filter by category (e.g., `Submarines` vs. `Creatures`) later.
+- **Markdown Header Chunking:** Instead of arbitrary character/token splits, articles are split on `##` and `###` headings so tables, infoboxes, and mechanics stay intact inside single chunks.
+- **Context Prepending & Parent-Child Retrieval:** Hierarchy metadata (e.g., `ArticleSlug`, section context) is preserved on each child chunk (`ArticleChunks`). Small child chunks are embedded for
+  high-precision search, while parent articles (`Articles`) can be fetched to supply full surrounding context to the LLM.
 
-## 4. Query Enhancement, Multi-Query & Hybrid Search (Modules 06, 07 & 08)
+### 3. Embeddings & Storage (Modules 03 & 05)
 
-Chapters 6, 7, and 8 are designed to stack together and for a game wiki, **Module 08 (Hybrid Search)** is arguably your highest-impact upgrade.
+- **Dense Embeddings:** Chunks and queries are embedded via `TextEmbedder` using **`bge-m3`**.
+- **PostgreSQL + `pgvector` (`Barotraumatizer.Store`):** Stored via EF Core and `Npgsql` (`EnableDynamicJson()`), combining:
+    - `Articles` (`wiki` table): Raw/parsed content, `Version`, `Url`, and `JSONB` `Metadata` for filtering.
+    - `ArticleChunks`: Child chunk text, `pgvector` `Embedding` column, and Postgres full-text search support.
 
-* **Module 06 — Query Enhancement:** Rewriting or expanding the user's question with a fast, cheap LLM fixes conversational phrasing (*"how to survive the big worm"* becomes *"Endworm combat strategy submarine tactics"*). Keep the original query too so a bad rewrite doesn't break an already-good search.
+### 4. Dynamic Query Routing & Enhancement (Modules 06 & 07)
 
-* **Module 07 — Multi-Query Retrieval:** Instead of running one search, have the LLM generate **3–4 different search angles** of the user's question
-* (e.g., one focused on mechanics, one on items, one on counterplay).
-* In C#, fire all 4 database searches concurrently with `Task.WhenAll`, then merge and deduplicate the results.
-* Chunks that show up across multiple query angles naturally deserve to rank higher.
+Inside `BarotraumaRagAgent` (`Barotraumatizer.Generate`), `AnalyzeStrategy` classifies every incoming question and routes it to the best enhancement strategy before retrieval:
 
-* **Module 08 — Hybrid Search (Dense Vector + Sparse BM25/Keyword):**
-* *The core insight:* Vector embeddings understand *meaning* (*"breathing underwater"* -> *"Diving Suit"*),
-* but they are surprisingly bad at **exact names, acronyms, item codes, and numbers** (like *"PUCS"*, *"R-29"*, or *"1500 marks"*).
-* Keyword search (BM25 / Postgres `tsvector` + `ts_rank_cd`) nails exact matches.
-* *How to combine them:* Run your vector search and your Postgres full-text search in parallel, then fuse the two ranked lists using **Reciprocal Rank Fusion (RRF)**:
+| Strategy      | When Used                                                        | What It Does                                                                                                                                                                           |
+|---------------|------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `none`        | Exact factual lookups (*"What is a PUCS?"*)                      | Searches with the original query as-is.                                                                                                                                                |
+| `multi_query` | Comparisons, multi-part, or wiring/crafting how-tos              | Generates 3 distinct sub-queries covering each entity or step.                                                                                                                         |
+| `hyde`        | Analytical *why/how* questions (*"Why do reactors catch fire?"*) | **Hypothetical Document Embeddings:** generates a short wiki-style paragraph answering the question so embedding similarity matches declarative wiki prose instead of question syntax. |
+| `expansion`   | Broad exploratory requests (*"Tell me about diving suits"*)      | Generates 3–4 keyword-rich variations covering synonyms and variants.                                                                                                                  |
+| `step_back`   | Complex scenario/progression questions                           | Generates higher-level biome/tier context queries alongside the specific entity query.                                                                                                 |
 
-$$\text{RRF Score} = \sum \frac{1}{k + \text{rank}}$$
+The original query is **always** retained alongside the enhanced queries so a bad rewrite never breaks an already-good search.
 
-(usually with $k = 60$). RRF doesn't require normalizing incompatible cosine similarity and BM25 scores—it just rewards items that rank well in either or both lists.
+### 5. Hybrid Search & Reciprocal Rank Fusion (Module 08)
 
+Vector embeddings capture *semantic meaning* (*"breathing underwater"* $\rightarrow$ *Diving Suit*), but struggle with **exact item names, acronyms, and numbers** (*"PUCS"*, *"R-29"*, *"1500 marks"*). Postgres
+full-text search nails those exact matches.
 
-## 5. Reranking & Filtering (Module 09)
+`BarotraumaRagAgent.RetrieveChunks` combines both:
 
-Vector and hybrid search use fast bi-encoders to pull the top 20–40 candidate chunks, which is cheap but rough.
-A **Cross-Encoder Reranker** reads the user's query and each candidate chunk *together* to score true relevance,
-trimming 30 noisy candidates down to the sharpest **top 5** before final generation.
+1. **`RetrieveChunksVector`**: Runs `pgvector` `CosineDistance` searches for every query in `searchInputs`.
+2. **`RetrieveChunksKeyword`**: Runs PostgreSQL `ToTsVector` / `WebSearchToTsQuery` (`OR`-joined terms) with a rank boost when query terms match `ArticleSlug`.
+3. **Reciprocal Rank Fusion (RRF)**: Fuses all vector and keyword ranked lists without needing to normalize incompatible cosine and BM25/ts_rank scores:
 
-In C#, you can call a hosted rerank API (like Cohere Rerank), run a lightweight local ONNX cross-encoder (`bge-reranker-base`),
-or for a hobby project, use a fast mini-LLM to score/sort the top 15 chunks.
-Pair this with **metadata filtering** (e.g., `WHERE category = 'Medical'`) whenever the user's intent is clear.
+$$\text{RRF Score} = \sum \frac{1}{k + \text{rank}} \quad (k = 60)$$
 
-## 6. GraphRAG, Multimodal & Text-to-SQL (Modules 10, 11 & 12)
+### 6. Hybrid Reranking & Filtering (Module 09)
 
-* **Module 10 — GraphRAG (Skip it):** Your assessment is spot-on. GraphRAG shines on massive, unstructured corpora (thousands of emails, legal discovery, research papers) where you need global multi-hop reasoning across implicit relationships. For a structured game wiki, the heavy LLM indexing cost and graph maintenance aren't worth the tiny marginal gain.
+Bi-encoder retrieval pulls the top ~25 candidate chunks cheaply, then `BarotraumaRagAgent.RerankChunks` refines them down to the sharpest **top 8** (`maxPerArticle = 2`, `minScore = 5`):
 
-* **Module 11 — Multimodal RAG (Keep it simple):** If you add PDFs with submarine wiring diagrams or medical flowcharts, don't build a complex multimodal embedding pipeline. During ingestion, send any extracted images/charts to a vision-capable LLM and ask it to generate a detailed **text description + transcribed labels**, then chunk and embed that text alongside the rest of your docs. You get searchable diagrams using the exact same C# pipeline.
+- **`RerankLLM` (80% weight):** `qwen3:14b` scores each `(query, chunk)` pair from `0` to `10`.
+- **`RerankKeyword` (20% weight):** Scores exact term matches against `ArticleSlug` and chunk text.
 
-* **Module 12 — Structured RAG & Text-to-SQL (Worth building!):** Even with metadata stored alongside your chunks, vector search **cannot do math, sorting, or global filtering**
-* (e.g., *"Which Tier 2 submarine has the highest cargo capacity under 15,000 marks?"*).
-* Your idea to use **Text-to-SQL on a strictly `READONLY` connection** is great here:
-* Parse wiki infoboxes into clean relational tables (`submarines`, `weapons`, `items`).
-* Connect using a dedicated Postgres role that has **only `SELECT` privileges** (`REVOKE INSERT, UPDATE, DELETE`), a short `statement_timeout`, and an enforced `LIMIT`.
-* Give your C# app a simple **query router** (a fast LLM call that picks `Vector/Hybrid Search` for *"how/why"* lore and mechanics questions, or `Text-to-SQL` for *"compare/list/highest/cheapest"* stat questions).
+If no chunks pass the relevance gate, the agent refuses to guess rather than hallucinating.
 
+### 7. GraphRAG, Multimodal & Text-to-SQL (Modules 10, 11 & 12)
 
-## Recommended C# Build Order
+- **Module 10 — GraphRAG (Skipped):** Designed for massive unstructured corpora needing global multi-hop reasoning; unnecessary overhead for a structured game wiki.
+- **Module 11 — Multimodal RAG (Planned / Optional):** Rather than a separate multimodal embedding pipeline, diagrams/flowcharts can be captioned into text descriptions + transcribed labels at ingestion time
+  and indexed through the same pipeline.
+- **Module 12 — Structured RAG / Text-to-SQL (Planned / Optional):** Vector search cannot perform math, sorting, or global filtering (e.g., *"Which Tier 2 submarine has the highest cargo capacity under 15,000
+  marks?"*). Parsing infoboxes into relational tables queried via a strictly `READONLY` Postgres role (`SELECT`-only, `statement_timeout`, enforced `LIMIT`) complements hybrid RAG for stat-heavy queries.
 
-1. **V1 (Foundation):** MediaWiki/AngleSharp ingestion -> Markdown header chunking + context prepending -> `pgvector` embeddings -> basic `top_k = 5` retrieval + LLM answer. Build your 25-question test set right here.
-2. **V2 (Quality Leap):** Add Postgres `tsvector` full-text search + **RRF Hybrid Search**, then add **Query Rewriting / Multi-Query** (`Task.WhenAll`) and watch your Recall@5 jump.
-3. **V3 (Polish & Practice):** Add a **Reranker** on top of the top 25 hybrid results, **Vision captioning** for any PDFs/diagrams, and the **Read-Only Text-to-SQL** route for submarine/item stat queries.
+---
 
+## Project Structure
+
+```text
+src/Barotraumatizer/
+├── Retrieve/
+│   └── RetrievePipeline.cs          # Wiki fetching & re-embedding orchestration
+├── Parsing/
+│   └── SemanticMediaWikiParser.cs   # MediaWiki -> Markdown parser & preservation scorer
+├── Store/
+│   ├── AppDbContext.cs              # EF Core DbContext (Articles, ArticleChunks)
+│   └── WikiEntry.cs                 # Wiki article entity & Npgsql JSONB mapping
+├── Generate/
+│   └── BarotraumaRagAgent.cs        # Analyze -> Enhance -> Hybrid Retrieve -> Rerank -> Generate
+└── Discord/
+    └── DiscordWikiBotService.cs     # Hosted Discord.Net BackgroundService (!wiki)
+
+```
+
+---
+
+## Prerequisites
+
+* [.NET 11 SDK](https://dotnet.microsoft.com/)
+* [PostgreSQL](https://www.postgresql.org/) with [`pgvector`](https://github.com/pgvector/pgvector) enabled
+* [Ollama](https://ollama.com/) running locally (`http://localhost:11434`) with `qwen3:14b` and `bge-m3`:
+
+```bash
+ollama pull qwen3:14b
+ollama pull bge-m3
+
+```
+
+* A Discord Bot token with **Message Content Intent** enabled in the Discord Developer Portal
+
+## Configuration
+
+Add your PostgreSQL connection string and Discord bot token to `.env`
+
+```txt
+CF__CLEARANCE=
+SCRAPER__USER_AGENT=
+
+PG__CONNECTION_STRING=
+OLLAMA__URL=http://localhost:11434
+
+DISCORD__TOKEN=
+```
+
+> **Note:** Configure `OllamaApiClient`'s `HttpClient.Timeout` to 5–10 minutes so `SemanticMediaWikiParser` does not hit .NET's default 100-second timeout on large wiki articles.
+
+## Running & Testing
+
+```bash
+# Build
+dotnet build
+
+# Run the Discord bot hosted service
+dotnet run --project src/Barotraumatizer
+
+# Run NUnit validation & retrieval tests
+dotnet test
+
+```
+
+## Discord Usage
+
+In any channel the bot can read:
+
+```text
+!wiki Compare the Dugong and the Humpback submarines.
+!wiki How does husk infection progress?
+!wiki What is a PUCS?
+
+```
+
+The bot replies immediately with `Thinking...` and edits the message with the cited answer once the RAG pipeline completes.
