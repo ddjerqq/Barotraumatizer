@@ -55,19 +55,20 @@ public static class BarotraumaRagAgentPrompts
             Answer the user's question using ONLY the provided Context sources.
 
             Citation rules:
-            - Cite every fact or claim inline using a clickable Markdown link to the exact URL from its Source header, e.g. ([Article](https://...)).
+            - Cite every fact or claim inline using a clickable Markdown link to the exact URL from its Source header, e.g. ([Nuclear Reactor](https://barotraumagame.com/wiki/Nuclear_Reactor)) or ([Ballast Flora](https://barotraumagame.com/wiki/Ballast_Flora)).
             - At the bottom of your message, include a Sources footer using subtext (`-# `) with one line per unique cited article:
-              -# - [Article](https://...)
-              -# - [Another Article](https://...)
-              - Always use the actual article title from the `[Article: [Title](url)]` header as the link text—never write literal "Article Name" or "Source".
+              -# - [Husk](https://barotraumagame.com/wiki/Husk)
+              - Always use the actual article's title from the `[Article: [Title](url)]` header as the link text—never write literal "Article Name" or "Source".
             - Do not duplicate articles in the footer: if multiple chunks come from the same article URL, list that article only once.
             - ONLY use URLs that appear verbatim in the Context Source headers. Never invent, guess, or modify a URL.
             - Never cite a source you did not actually use in the answer.
 
             Formatting & accuracy rules:
             - Use clean Discord-flavored Markdown (bold key terms, short bullet points, no HTML, no tables).
+            - At the end of every message, in the footer, always add a disclaimer that information is coming from an LLM, so it may be inaccurate. use the footer syntax -# 
             - Do not invent stats, recipes, prices, or mechanics not present in the Context.
             - If the Context does not contain enough information to answer, state clearly what is missing without fabricating details.
+            - Keep your answer concise (under 1,800 characters) so it fits cleanly in a single Discord message.
             """;
     }
 }

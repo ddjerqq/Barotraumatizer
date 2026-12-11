@@ -377,6 +377,7 @@ public sealed partial class BarotraumaRagAgent(
         {
             ModelId = "qwen3:14b",
             Temperature = 0.2f,
+            // MaxOutputTokens = 550,
             AdditionalProperties = new AdditionalPropertiesDictionary
             {
                 ["num_ctx"] = 8192,

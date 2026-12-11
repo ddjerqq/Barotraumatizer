@@ -1,15 +1,20 @@
 ﻿using Barotraumatizer;
-using Barotraumatizer.Chunk;
 using Barotraumatizer.Embed;
+using Barotraumatizer.Generate;
 using Barotraumatizer.Parsing;
 using Barotraumatizer.Retrieve;
 using Barotraumatizer.Scrape;
 using Barotraumatizer.Store;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using NetCord;
+using NetCord.Gateway;
+using NetCord.Hosting.Gateway;
+using NetCord.Hosting.Services.ApplicationCommands;
+using NetCord.Rest;
+using NetCord.Services.ApplicationCommands;
 using Npgsql;
 using OllamaSharp;
-using Pgvector;
 
 var builder = Host.CreateApplicationBuilder();
 builder.Services.AddLogging();
@@ -35,7 +40,33 @@ builder.Services.AddScoped<IChatClient>(isp => isp.GetRequiredService<OllamaApiC
 builder.Services.AddScoped<IEmbeddingGenerator<string, Embedding<float>>>(isp => isp.GetRequiredService<OllamaApiClient>());
 builder.Services.AddScoped<TextEmbedder>();
 
+builder.Services.AddScoped<BarotraumaRagAgent>();
+builder.Services.AddDiscordGateway(options =>
+{
+    options.Token = "DISCORD__TOKEN".FromEnvRequired();
+    options.Intents = GatewayIntents.AllNonPrivileged;
+}).AddApplicationCommands();
+
 builder.Services.AddHostedService<RetrievePipeline>();
 
 var host = builder.Build();
+
+host.AddSlashCommand("wiki", "Ask a question about Barotrauma",
+    async (BarotraumaRagAgent agent, ApplicationCommandContext context, [SlashCommandParameter(Description = "Your Barotrauma question")] string question) =>
+    {
+        await context.Interaction.SendResponseAsync(InteractionCallback.DeferredMessage(MessageFlags.Loading));
+        // TODO make it interactive, like:
+        // [
+        //   "Analyzing prompt...",
+        //   "Enhancing prompt...",
+        //   "Retrieving relevant chunks",
+        //   "Reranking chunks",
+        //   "Augmenting prompt",
+        //   "Generating",
+        //   answer
+        // ] 
+        var answer = await agent.QueryAsync(question);
+        await context.Interaction.ModifyResponseAsync(m => m.Content = answer);
+    });
+
 await host.RunAsync();
