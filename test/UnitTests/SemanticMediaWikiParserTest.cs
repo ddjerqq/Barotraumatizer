@@ -1,7 +1,6 @@
 ﻿using System.Text.Json;
 using Barotraumatizer.Parsing;
 using Barotraumatizer.Retrieve;
-using Microsoft.Extensions.Logging.Abstractions;
 using OllamaSharp;
 
 namespace UnitTests;

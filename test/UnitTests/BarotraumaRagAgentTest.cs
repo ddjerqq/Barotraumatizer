@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
+using Barotraumatizer;
 using Barotraumatizer.Embed;
 using Barotraumatizer.Generate;
 using Barotraumatizer.Store;
@@ -186,7 +187,7 @@ public class BarotraumaRagAgentTest
 
         var options = new ChatOptions
         {
-            ModelId = "qwen3:14b",
+            ModelId = "LLM__MODEL".FromEnvRequired(),
             Temperature = 0.0f,
             AdditionalProperties = new AdditionalPropertiesDictionary
             {

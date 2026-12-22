@@ -1,7 +1,5 @@
 ﻿using System.Numerics.Tensors;
 using Barotraumatizer.Embed;
-using Microsoft.Extensions.Logging.Abstractions;
-using NUnit.Framework.Internal;
 using OllamaSharp;
 
 namespace UnitTests;

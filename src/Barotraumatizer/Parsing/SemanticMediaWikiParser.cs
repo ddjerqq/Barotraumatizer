@@ -56,7 +56,7 @@ public sealed partial class SemanticMediaWikiParser(IChatClient chatClient, ILog
 
         var options = new ChatOptions
         {
-            ModelId = "qwen3:14b",
+            ModelId = "LLM__MODEL".FromEnvRequired(),
             Temperature = 0.0f,
             AdditionalProperties = new AdditionalPropertiesDictionary
             {
@@ -84,7 +84,7 @@ public sealed partial class SemanticMediaWikiParser(IChatClient chatClient, ILog
 
         var options = new ChatOptions
         {
-            ModelId = "qwen3:14b",
+            ModelId = "LLM__MODEL".FromEnvRequired(),
             Temperature = 0.0f,
             MaxOutputTokens = 8,
             AdditionalProperties = new AdditionalPropertiesDictionary
