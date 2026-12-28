@@ -1,4 +1,4 @@
-﻿namespace Barotraumatizer;
+﻿namespace Common;
 
 public static class StringExt
 {

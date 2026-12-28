@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Barotraumatizer.Embed;
 using Barotraumatizer.Store;
 using Barotraumatizer.Telemetry;
+using Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Pgvector;
@@ -29,10 +30,8 @@ public sealed partial class BarotraumaRagAgent(
     {
         using var root = StartSpan("barotrauma-rag-query", "agent", input: query);
         root?.SetTag("langfuse.trace.name", "barotrauma-rag-query");
-        root?.SetTag("langfuse.trace.tags", new[] { "rag", "barotrauma" });
 
         var sw = Stopwatch.StartNew();
-
         yield return new GenerationStep($"Start processing query: '{query}'", sw.Elapsed, false);
 
         // 1. Analyze & Route
@@ -298,7 +297,7 @@ public sealed partial class BarotraumaRagAgent(
         List<AgentRetrievedChunk> chunks,
         CancellationToken ct = default)
     {
-        const int minScore = 5;
+        const int minScore = 6;
         const int maxKept = 8;
         const int maxPerArticle = 2;
 

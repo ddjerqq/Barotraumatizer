@@ -6,6 +6,7 @@ using Barotraumatizer.Retrieve;
 using Barotraumatizer.Scrape;
 using Barotraumatizer.Store;
 using Barotraumatizer.Telemetry;
+using Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using NetCord.Gateway;

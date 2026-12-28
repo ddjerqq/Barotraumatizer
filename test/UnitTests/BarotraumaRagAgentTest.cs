@@ -4,6 +4,7 @@ using Barotraumatizer;
 using Barotraumatizer.Embed;
 using Barotraumatizer.Generate;
 using Barotraumatizer.Store;
+using Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using OllamaSharp;

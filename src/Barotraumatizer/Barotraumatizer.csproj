@@ -32,4 +32,8 @@
         <InternalsVisibleTo Include="UnitTests" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\Common\Common.csproj" />
+    </ItemGroup>
+
 </Project>
